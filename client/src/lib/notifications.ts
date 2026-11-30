@@ -2,15 +2,54 @@
 
 import { Message } from "@/types/chat";
 import { formatLastMessagePreview, getFallbackAvatar } from "./formatters";
+import { apiRequest } from "@/services/api";
 
-export async function requestNotificationPermission(): Promise<NotificationPermission> {
-  if (typeof window === "undefined" || !("Notification" in window)) {
-    return "denied";
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
   }
-  if (Notification.permission === "default") {
-    return Notification.requestPermission();
+  return outputArray;
+}
+
+export async function registerBackgroundPush(userId: string) {
+  if (typeof window === "undefined") return;
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    return;
   }
-  return Notification.permission;
+
+  const permission =
+    Notification.permission === "default"
+      ? await Notification.requestPermission()
+      : Notification.permission;
+
+  if (permission !== "granted") return;
+
+  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  if (!vapidPublicKey) return;
+
+  try {
+    const registration = await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+      });
+    }
+
+    await apiRequest("/api/users/push-subscribe", {
+      method: "POST",
+      body: JSON.stringify({ userId, subscription }),
+    });
+  } catch (err) {
+    console.warn("Background push registration skipped:", err);
+  }
 }
 
 interface ShowNotificationOptions {
@@ -34,8 +73,8 @@ export function showBrowserNotification({
   const notification = new Notification(title, {
     body,
     icon: icon || getFallbackAvatar(title),
-    tag, // Replaces older notifications from the same conversation instead of spamming
-    silent: true, // Prevents OS double-sound since our Web Audio chime already plays
+    tag,
+    silent: true,
   });
 
   notification.onclick = () => {
@@ -54,8 +93,8 @@ export function notifyIncomingMessage(
   showBrowserNotification({
     title: chatTitle || msg.sender?.username || "New Message",
     body: formatLastMessagePreview(msg),
-    icon: chatAvatar || msg.sender?.avatarUrl,
+    icon: chatAvatar || msg.sender?.avatarUrl || getFallbackAvatar(chatTitle),
     tag: `chat-${msg.conversationId}`,
-    onClick: onSelectChat,
+    ...(onSelectChat ? { onClick: onSelectChat } : {}),
   });
 }
