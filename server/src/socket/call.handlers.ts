@@ -1,5 +1,7 @@
 import { Server, Socket } from "socket.io";
 import { prisma } from "../lib/prisma";
+import { SOCKET_EVENTS } from "../config/socketEvents";
+import { sendPushToUser } from "../services/push.service";
 
 interface ActiveCallSession {
   conversationId: string;
@@ -29,7 +31,7 @@ export function registerCallHandlers(
 ) {
   const currentUserId = socket.handshake.query.userId as string;
 
-  socket.on("call_user", ({ toUserId, fromUser, offer, conversationId, isVideo }) => {
+  socket.on(SOCKET_EVENTS.CALL_USER, async ({ toUserId, fromUser, offer, conversationId, isVideo }) => {
     const key = getSessionKey(fromUser.id, toUserId);
     activeCalls.set(key, {
       conversationId,
@@ -41,16 +43,24 @@ export function registerCallHandlers(
 
     const targetSocketId = onlineUsers.get(toUserId);
     if (targetSocketId) {
-      io.to(targetSocketId).emit("incoming_call", {
+      io.to(targetSocketId).emit(SOCKET_EVENTS.INCOMING_CALL, {
         fromUser,
         offer,
         conversationId,
         isVideo: Boolean(isVideo),
       });
     }
+
+    // Wake up recipient's phone/desktop via Web Push even if browser is closed
+    await sendPushToUser(toUserId, {
+      title: fromUser.username || "Incoming Call",
+      body: isVideo ? "📹 Incoming video call..." : "📞 Incoming voice call...",
+      ...(fromUser.avatarUrl ? { icon: fromUser.avatarUrl } : {}),
+      url: "/",
+    });
   });
 
-  socket.on("answer_call", ({ toUserId, answer }) => {
+  socket.on(SOCKET_EVENTS.ANSWER_CALL, ({ toUserId, answer }) => {
     if (currentUserId) {
       const key = getSessionKey(currentUserId, toUserId);
       const session = activeCalls.get(key);
@@ -59,11 +69,11 @@ export function registerCallHandlers(
 
     const targetSocketId = onlineUsers.get(toUserId);
     if (targetSocketId) {
-      io.to(targetSocketId).emit("call_answered", { answer });
+      io.to(targetSocketId).emit(SOCKET_EVENTS.CALL_ANSWERED, { answer });
     }
   });
 
-  socket.on("switch_call_mode", ({ toUserId, isVideo }) => {
+  socket.on(SOCKET_EVENTS.SWITCH_CALL_MODE, ({ toUserId, isVideo }) => {
     if (currentUserId) {
       const key = getSessionKey(currentUserId, toUserId);
       const session = activeCalls.get(key);
@@ -72,40 +82,40 @@ export function registerCallHandlers(
 
     const targetSocketId = onlineUsers.get(toUserId);
     if (targetSocketId) {
-      io.to(targetSocketId).emit("call_mode_switched", {
+      io.to(targetSocketId).emit(SOCKET_EVENTS.CALL_MODE_SWITCHED, {
         isVideo: Boolean(isVideo),
       });
     }
   });
 
-  socket.on("renegotiate_call", ({ toUserId, offer, isVideo }) => {
+  socket.on(SOCKET_EVENTS.RENEGOTIATE_CALL, ({ toUserId, offer, isVideo }) => {
     const targetSocketId = onlineUsers.get(toUserId);
     if (targetSocketId) {
-      io.to(targetSocketId).emit("renegotiate_offer", {
+      io.to(targetSocketId).emit(SOCKET_EVENTS.RENEGOTIATE_OFFER, {
         offer,
         isVideo: Boolean(isVideo),
       });
     }
   });
 
-  socket.on("renegotiate_answer", ({ toUserId, answer }) => {
+  socket.on(SOCKET_EVENTS.RENEGOTIATE_ANSWER, ({ toUserId, answer }) => {
     const targetSocketId = onlineUsers.get(toUserId);
     if (targetSocketId) {
-      io.to(targetSocketId).emit("renegotiate_answer", { answer });
+      io.to(targetSocketId).emit(SOCKET_EVENTS.RENEGOTIATE_ANSWER, { answer });
     }
   });
 
-  socket.on("ice_candidate", ({ toUserId, candidate }) => {
+  socket.on(SOCKET_EVENTS.ICE_CANDIDATE, ({ toUserId, candidate }) => {
     const targetSocketId = onlineUsers.get(toUserId);
     if (targetSocketId) {
-      io.to(targetSocketId).emit("ice_candidate", { candidate });
+      io.to(targetSocketId).emit(SOCKET_EVENTS.ICE_CANDIDATE, { candidate });
     }
   });
 
-  socket.on("end_call", async ({ toUserId }) => {
+  socket.on(SOCKET_EVENTS.END_CALL, async ({ toUserId }) => {
     const targetSocketId = onlineUsers.get(toUserId);
     if (targetSocketId) {
-      io.to(targetSocketId).emit("call_ended");
+      io.to(targetSocketId).emit(SOCKET_EVENTS.CALL_ENDED);
     }
 
     if (!currentUserId) return;
@@ -139,7 +149,7 @@ export function registerCallHandlers(
         data: { updatedAt: new Date() },
       });
 
-      io.to(session.conversationId).emit("receive_message", callMsg);
+      io.to(session.conversationId).emit(SOCKET_EVENTS.RECEIVE_MESSAGE, callMsg);
     } catch (error) {
       console.error("Failed to save call log message:", error);
     }
