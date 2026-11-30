@@ -4,8 +4,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "New Message", {
       body: data.body || "You have a new message",
-      icon: data.icon || "/favicon.ico",
-      badge: "/favicon.ico",
+      icon: data.icon || "client/public/sw.js",
+      badge: "client/public/sw.js",
       data: { url: data.url || "/" },
     })
   );
