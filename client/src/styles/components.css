@@ -1,0 +1,77 @@
+/* Custom WhatsApp-style thin scrollbars */
+.wa-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.wa-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.wa-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(134, 150, 160, 0.25);
+  border-radius: 9999px;
+}
+.wa-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(134, 150, 160, 0.45);
+}
+
+/* Chat Wallpaper Canvas */
+.wa-chat-canvas {
+  background-color: var(--bg-chat-canvas);
+  background-image: radial-gradient(var(--chat-dot-color) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Reusable Interactive Controls */
+.wa-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 0.5rem;
+  color: var(--text-secondary);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.wa-icon-btn:hover:not(:disabled) {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.wa-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wa-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--accent-primary);
+  color: var(--accent-primary-text);
+  font-weight: 600;
+  transition: background-color 150ms ease, transform 100ms ease;
+}
+.wa-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-primary-hover);
+}
+.wa-btn-primary:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.wa-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Message Bubbles */
+.wa-bubble-mine {
+  background-color: var(--bubble-mine);
+  color: var(--bubble-mine-text);
+  border-radius: 1rem;
+  border-top-right-radius: 0;
+}
+
+.wa-bubble-other {
+  background-color: var(--bubble-other);
+  color: var(--bubble-other-text);
+  border-radius: 1rem;
+  border-top-left-radius: 0;
+}
