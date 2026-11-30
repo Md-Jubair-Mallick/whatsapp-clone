@@ -1,0 +1,31 @@
+export declare const SOCKET_EVENTS: {
+    readonly JOIN_CONVERSATIONS: "join_conversations";
+    readonly USER_STATUS: "user_status";
+    readonly SEND_MESSAGE: "send_message";
+    readonly RECEIVE_MESSAGE: "receive_message";
+    readonly MARK_MESSAGES_READ: "mark_messages_read";
+    readonly MESSAGES_READ: "messages_read";
+    readonly REACT_MESSAGE: "react_message";
+    readonly MESSAGE_REACTED: "message_reacted";
+    readonly DELETE_MESSAGE: "delete_message";
+    readonly MESSAGE_DELETED: "message_deleted";
+    readonly DELETE_MESSAGE_FOR_ME: "delete_message_for_me";
+    readonly MESSAGE_DELETED_FOR_ME: "message_deleted_for_me";
+    readonly TYPING: "typing";
+    readonly STOP_TYPING: "stop_typing";
+    readonly USER_TYPING: "user_typing";
+    readonly USER_STOP_TYPING: "user_stop_typing";
+    readonly CALL_USER: "call_user";
+    readonly INCOMING_CALL: "incoming_call";
+    readonly ANSWER_CALL: "answer_call";
+    readonly CALL_ANSWERED: "call_answered";
+    readonly SWITCH_CALL_MODE: "switch_call_mode";
+    readonly CALL_MODE_SWITCHED: "call_mode_switched";
+    readonly RENEGOTIATE_CALL: "renegotiate_call";
+    readonly RENEGOTIATE_OFFER: "renegotiate_offer";
+    readonly RENEGOTIATE_ANSWER: "renegotiate_answer";
+    readonly ICE_CANDIDATE: "ice_candidate";
+    readonly END_CALL: "end_call";
+    readonly CALL_ENDED: "call_ended";
+};
+//# sourceMappingURL=socketEvents.d.ts.map
