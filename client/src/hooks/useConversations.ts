@@ -6,7 +6,7 @@ import { Conversation, Message } from "@/types/chat";
 import { fetchUserConversationsApi } from "@/services/conversation.service";
 import { SOCKET_EVENTS } from "@/config/socketEvents";
 import { soundManager } from "@/lib/sounds";
-import { notifyIncomingMessage, requestNotificationPermission } from "@/lib/notifications";
+import { notifyIncomingMessage, registerBackgroundPush  } from "@/lib/notifications";
 import { getConversationDisplay } from "@/lib/formatters";
 
 export function useConversations() {
@@ -134,7 +134,7 @@ export function useConversations() {
   // 4. Request permission automatically on mount
   useEffect(() => {
     if (dbUser?.id) {
-      requestNotificationPermission();
+      registerBackgroundPush (dbUser?.id);
     }
   }, [dbUser?.id, conversations, selectChat]);
   // Keep activeChat synced with live online status updates
