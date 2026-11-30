@@ -19,19 +19,30 @@ enum MemberRole {
 }
 
 model User {
-  id           String        @id @default(uuid())
-  clerkId      String        @unique
-  email        String        @unique
-  username     String
-  avatarUrl    String?
-  about        String        @default("Hey there! I am using WhatsApp.")
-  isOnline     Boolean       @default(false)
-  lastSeen     DateTime      @default(now())
-  createdAt    DateTime      @default(now())
-
-  participants Participant[]
-  messages     Message[]
+  id                String             @id @default(uuid())
+  clerkId           String             @unique
+  email             String             @unique
+  username          String
+  avatarUrl         String?
+  about             String?            @default("Hey there! I am using WhatsApp.")
+  isOnline          Boolean            @default(false)
+  lastSeen          DateTime           @default(now())
+  participants      Participant[]
+  messages          Message[]
+  pushSubscriptions PushSubscription[]
+  createdAt         DateTime           @default(now())
 }
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
+
 
 model Conversation {
   id           String        @id @default(uuid())
