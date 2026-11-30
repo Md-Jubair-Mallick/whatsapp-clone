@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL") // Paste your Neon PostgreSQL connection URL here
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+}
+
+enum MemberRole {
+  ADMIN
+  MEMBER
+}
+
+model User {
+  id           String        @id @default(uuid())
+  clerkId      String        @unique
+  email        String        @unique
+  username     String
+  avatarUrl    String?
+  about        String        @default("Hey there! I am using WhatsApp.")
+  isOnline     Boolean       @default(false)
+  lastSeen     DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+
+  participants Participant[]
+  messages     Message[]
+}
+
+model Conversation {
+  id           String        @id @default(uuid())
+  isGroup      Boolean       @default(false)
+  groupName    String?
+  groupAvatar  String?
+  updatedAt    DateTime      @updatedAt
+  createdAt    DateTime      @default(now())
+
+  participants Participant[]
+  messages     Message[]
+}
+
+model Participant {
+  id             String       @id @default(uuid())
+  userId         String
+  conversationId String
+  role           MemberRole   @default(MEMBER)
+  joinedAt       DateTime     @default(now())
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, conversationId])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id])
+  content        String?
+  mediaUrl       String?
+  mediaType      String?      // "image" | "video" | "audio" | "file"
+  status         String       @default("SENT") // "SENT" | "DELIVERED" | "READ"
+  isDeleted      Boolean      @default(false)
+  deletedFor     String[]     @default([]) // Array of userIds who hid this message
+  reactions      Json         @default("[]") // Array of { userId: string, emoji: string }
+  replyToId      String?
+  replyTo        Message?     @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        Message[]    @relation("MessageReplies")
+  createdAt      DateTime     @default(now())
+}
